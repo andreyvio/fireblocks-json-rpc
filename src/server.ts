@@ -5,9 +5,13 @@ import { ServerConfig } from "./types";
 import Debug from "debug";
 import { DEBUG_NAMESPACE } from "./constants";
 import { version } from "../package.json"
+import http from "http";
 import net from "net";
 import { mkdirSync } from "fs";
 import { dirname } from "path";
+
+const KEEP_ALIVE_TIMEOUT_MS = 120 * 1000
+const HEADERS_TIMEOUT_MS = 125 * 1000
 
 const debug = Debug(DEBUG_NAMESPACE);
 
@@ -106,6 +110,11 @@ async function createServer(this: any, config: ServerConfig): Promise<{ server: 
     const server = config.http ?
         app.listen(config.port!, config.host!) :
         app.listen(config.ipcPath)
+
+    if (server instanceof http.Server) {
+        server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS
+        server.headersTimeout = HEADERS_TIMEOUT_MS
+    }
 
     const closeServerOnSignal = (signal: string) => {
         debug(`${signal} signal received: closing server`)
